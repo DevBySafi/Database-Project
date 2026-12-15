@@ -1,12 +1,5 @@
 # E-Commerce Inventory and Stock Management System (StockFlow)
 
-**Course:** Advance Database Management System Lab V14  
-**Instructor:** Sir Abdullah Fiaz (`abdullah.fiaz@umt.edu.pk`)  
-**Student:** MUHAMMAD SAFIULLAH  
-**Roll No:** F2023266820  
-**Department:** Department of Computer Science  
-**Institution:** University of Management and Technology (UMT), Lahore Campus  
-
 **Live Production URL:** [https://ecommerce-inventory-stock-azure.vercel.app](https://ecommerce-inventory-stock-azure.vercel.app)  
 **GitHub Repository:** [https://github.com/DevBySafi/Database-Project](https://github.com/DevBySafi/Database-Project)  
 **Online Supabase Project:** [https://yxccubrxuzsbmcuemlvw.supabase.co](https://yxccubrxuzsbmcuemlvw.supabase.co)  
