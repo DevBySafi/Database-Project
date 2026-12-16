@@ -28,6 +28,9 @@ export async function GET(
         o.customer_name,
         o.customer_email,
         o.shipping_address,
+        o.status_note,
+        o.courier_name,
+        o.tracking_id,
         o.updated_at
       FROM orders o
       WHERE o.order_id = $1;

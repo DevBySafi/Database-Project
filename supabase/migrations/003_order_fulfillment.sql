@@ -1,0 +1,4 @@
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS status_note TEXT,
+  ADD COLUMN IF NOT EXISTS courier_name VARCHAR(120),
+  ADD COLUMN IF NOT EXISTS tracking_id VARCHAR(120);

@@ -39,6 +39,9 @@ export interface Order {
   customer_name: string;
   customer_email: string;
   shipping_address: string;
+  status_note?: string | null;
+  courier_name?: string | null;
+  tracking_id?: string | null;
   total_items: string | number;
   total_units: string | number;
   updated_at?: string;
