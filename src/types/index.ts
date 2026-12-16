@@ -22,9 +22,17 @@ export interface Category {
   created_at: string;
 }
 
+export interface UserProfile {
+  id: string;
+  email: string;
+  full_name: string | null;
+  role: 'customer' | 'admin';
+}
+
 export interface Order {
   order_id: number;
   user_id: number | null;
+  auth_user_id?: string | null;
   total_amount: string | number;
   order_status: 'Pending' | 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
   order_date: string;

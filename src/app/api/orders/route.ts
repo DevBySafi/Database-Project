@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { executeQuery, executeTransaction } from '@/lib/db';
+import { createClient } from '@/lib/supabase/server';
 
 interface OrderRow {
   order_id: number;
@@ -20,11 +21,28 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status') || null;
     const search = searchParams.get('search') || null;
+    const mine = searchParams.get('mine') === 'true';
+
+    let authUserId: string | null = null;
+    let customerEmail: string | null = null;
+
+    if (mine) {
+      const supabase = await createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+      }
+      authUserId = user.id;
+      customerEmail = user.email ?? null;
+    }
 
     const sql = `
       SELECT 
         o.order_id,
         o.user_id,
+        o.auth_user_id,
         o.total_amount,
         o.order_status,
         o.order_date,
@@ -38,11 +56,21 @@ export async function GET(request: NextRequest) {
       WHERE 
         ($1::text IS NULL OR o.order_status = $1)
         AND ($2::text IS NULL OR o.customer_name ILIKE '%' || $2 || '%' OR o.customer_email ILIKE '%' || $2 || '%' OR CAST(o.order_id AS TEXT) = $2)
+        AND (
+          $3::text IS NULL
+          OR o.auth_user_id::text = $3
+          OR ($4::text IS NOT NULL AND o.customer_email ILIKE $4)
+        )
       GROUP BY o.order_id
       ORDER BY o.order_date DESC;
     `;
 
-    const result = await executeQuery<OrderRow>(sql, [status, search]);
+    const result = await executeQuery<OrderRow>(sql, [
+      status,
+      search,
+      mine ? authUserId : null,
+      mine && customerEmail ? customerEmail : null,
+    ]);
 
     return NextResponse.json({
       success: true,
@@ -71,14 +99,22 @@ export async function POST(request: NextRequest) {
       customer_email,
       shipping_address,
       user_id = null,
+      auth_user_id = null,
       items,
     }: {
       customer_name: string;
       customer_email: string;
       shipping_address: string;
       user_id?: number | null;
+      auth_user_id?: string | null;
       items: CartItemInput[];
     } = body;
+
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    const resolvedAuthUserId = auth_user_id ?? user?.id ?? null;
 
     if (!customer_name || customer_name.trim() === '') {
       return NextResponse.json({ success: false, error: 'Customer name is required' }, { status: 400 });
@@ -145,9 +181,9 @@ export async function POST(request: NextRequest) {
 
       // Step 2: Insert into orders table
       const orderInsertSql = `
-        INSERT INTO orders (user_id, total_amount, order_status, customer_name, customer_email, shipping_address, order_date)
-        VALUES ($1, $2, 'Pending', $3, $4, $5, CURRENT_TIMESTAMP)
-        RETURNING order_id, user_id, total_amount, order_status, order_date, customer_name, customer_email, shipping_address;
+        INSERT INTO orders (user_id, auth_user_id, total_amount, order_status, customer_name, customer_email, shipping_address, order_date)
+        VALUES ($1, $2, $3, 'Pending', $4, $5, $6, CURRENT_TIMESTAMP)
+        RETURNING order_id, user_id, auth_user_id, total_amount, order_status, order_date, customer_name, customer_email, shipping_address;
       `;
       const orderRes = await db.query<{
         order_id: number;
@@ -160,6 +196,7 @@ export async function POST(request: NextRequest) {
         shipping_address: string;
       }>(orderInsertSql, [
         user_id ? parseInt(String(user_id), 10) : null,
+        resolvedAuthUserId,
         Math.round(calculatedTotal * 100) / 100,
         customer_name.trim(),
         customer_email.trim(),

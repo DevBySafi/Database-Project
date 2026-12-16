@@ -13,7 +13,6 @@ import {
   XCircle,
   AlertCircle,
   X,
-  RotateCcw,
   ExternalLink,
 } from 'lucide-react';
 
@@ -146,10 +145,6 @@ export default function OrderManagementView({
           <ClipboardList className="w-5 h-5 text-indigo-400" />
           <div>
             <h2 className="text-sm font-bold text-white">Order Management & Lifecycle</h2>
-            <p className="text-xs text-slate-400">
-              Tables: <code className="text-indigo-400 font-mono">orders</code> &{' '}
-              <code className="text-indigo-400 font-mono">order_items</code> (1:M) with automated stock rollback
-            </p>
           </div>
         </div>
 
@@ -318,7 +313,7 @@ export default function OrderManagementView({
             {/* Order Items Table */}
             <div className="space-y-2">
               <span className="text-xs font-bold text-slate-300 uppercase tracking-wider block">
-                Line Items (Table: order_items)
+                Line items
               </span>
 
               <div className="border border-slate-800 rounded-2xl overflow-hidden bg-slate-900/30">
@@ -412,17 +407,10 @@ export default function OrderManagementView({
                 })}
               </div>
 
-              {/* Automatic Rollback Explanation */}
-              <div className="p-3 rounded-xl bg-indigo-950/40 border border-indigo-900/40 flex items-start gap-2.5 text-[11px] text-indigo-200">
-                <RotateCcw className="w-4 h-4 text-indigo-400 flex-shrink-0 mt-0.5" />
-                <span className="leading-relaxed">
-                  <strong>Advance DBMS Automated Rollback:</strong> Setting status to{' '}
-                  <span className="text-rose-400 font-bold">Cancelled</span> automatically restores
-                  all item quantities to <code className="font-mono text-indigo-300">products.stock_quantity</code>{' '}
-                  and inserts audit records into <code className="font-mono text-indigo-300">inventory_transactions</code>{' '}
-                  with transaction_type = <span className="font-mono font-bold text-emerald-400">&apos;RETURN&apos;</span>.
-                </span>
-              </div>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                Marking an order as <span className="text-rose-300 font-medium">Cancelled</span>{' '}
+                returns items to inventory automatically.
+              </p>
             </div>
           </div>
         </div>

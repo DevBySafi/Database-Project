@@ -142,7 +142,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: 'Product created successfully with initial stock logged',
+      message: 'Product created successfully.',
       data: newProduct,
     }, { status: 201 });
   } catch (error: unknown) {

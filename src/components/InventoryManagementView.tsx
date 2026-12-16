@@ -11,7 +11,6 @@ import {
   History,
   RefreshCw,
   Search,
-  Code2,
   X,
   Package,
   CheckCircle2,
@@ -176,10 +175,10 @@ export default function InventoryManagementView({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-amber-300 font-bold text-sm">
               <AlertTriangle className="w-4 h-4" />
-              <span>Specification 2: Urgent Low-Stock Restock Monitor ({lowStockProducts.length})</span>
+              <span>Low stock alerts ({lowStockProducts.length})</span>
             </div>
             <span className="text-xs text-slate-400">
-              Threshold alert triggered automatically by PostgreSQL query
+              Items at or below your low-stock threshold
             </span>
           </div>
 
@@ -236,11 +235,9 @@ export default function InventoryManagementView({
           <div className="flex items-center gap-2">
             <History className="w-5 h-5 text-indigo-400" />
             <div>
-              <h3 className="text-sm font-bold text-white">
-                Incoming & Outgoing Stock Audit Trail
-              </h3>
+              <h3 className="text-sm font-bold text-white">Stock activity</h3>
               <p className="text-xs text-slate-400">
-                Table: <code className="text-indigo-400 font-mono">inventory_transactions</code> (1:M with products)
+                Recent restocks, sales, returns, and adjustments
               </p>
             </div>
           </div>
@@ -251,7 +248,7 @@ export default function InventoryManagementView({
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/25 transition"
             >
               <Sliders className="w-3.5 h-3.5" />
-              <span>Record Stock Transaction</span>
+              <span>Adjust stock</span>
             </button>
             <button
               onClick={onRefresh}
@@ -378,11 +375,9 @@ export default function InventoryManagementView({
           <div className="w-full max-w-lg bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <div>
-                <h3 className="text-base font-bold text-white">
-                  Update Stock Quantity (Specification 2)
-                </h3>
+                <h3 className="text-base font-bold text-white">Update stock</h3>
                 <p className="text-xs text-slate-400">
-                  Updates <code className="text-indigo-400 font-mono">products.stock_quantity</code> & logs into <code className="text-indigo-400 font-mono">inventory_transactions</code>
+                  Change on-hand quantity and leave an optional note for your records.
                 </p>
               </div>
               <button
@@ -476,17 +471,6 @@ export default function InventoryManagementView({
                 />
               </div>
 
-              {/* Live SQL Preview */}
-              <div className="p-3 bg-slate-900/90 rounded-2xl border border-slate-800 space-y-1">
-                <div className="flex items-center gap-1.5 text-indigo-400 font-mono text-[10px] font-bold">
-                  <Code2 className="w-3 h-3" />
-                  <span>ACID TRANSACTION TO EXECUTE:</span>
-                </div>
-                <pre className="text-[11px] font-mono text-slate-300 overflow-x-auto p-1.5 leading-relaxed">
-                  {`BEGIN;\nUPDATE products SET stock_quantity = ${projectedStock} WHERE product_id = ${selectedProductId};\nINSERT INTO inventory_transactions (product_id, transaction_type, quantity, notes, transaction_date) VALUES (${selectedProductId}, '${transactionType}', ${numQty}, '${notes || 'Manual stock update'}', CURRENT_TIMESTAMP);\nCOMMIT;`}
-                </pre>
-              </div>
-
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
                 <button
                   type="button"
@@ -500,7 +484,7 @@ export default function InventoryManagementView({
                   disabled={isSubmitting}
                   className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-lg shadow-indigo-600/25"
                 >
-                  {isSubmitting ? 'Committing Transaction...' : 'Execute Stock Update'}
+                  {isSubmitting ? 'Saving…' : 'Save update'}
                 </button>
               </div>
             </form>

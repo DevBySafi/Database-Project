@@ -14,7 +14,6 @@ import {
   XCircle,
   CheckCircle,
   Tag,
-  Code2,
   X,
   AlertCircle,
 } from 'lucide-react';
@@ -159,12 +158,12 @@ export default function ProductManagementView({
       setStatusNotification({
         type: 'success',
         message: editingProduct
-          ? `Product #${editingProduct.product_id} details updated in PostgreSQL.`
-          : `New product '${formName}' added and initial inventory transaction recorded.`,
+          ? `Product "${formName}" was updated successfully.`
+          : `Product "${formName}" was created successfully.`,
       });
       onRefresh();
     } catch {
-      setFormError('Failed to communicate with database.');
+      setFormError('Something went wrong. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -224,7 +223,7 @@ export default function ProductManagementView({
       setIsCategoryModalOpen(false);
       setStatusNotification({
         type: 'success',
-        message: `Category '${data.data.category_name}' created in PostgreSQL.`,
+        message: `Category "${data.data.category_name}" was created successfully.`,
       });
       onRefresh();
     } catch {
@@ -489,12 +488,12 @@ export default function ProductManagementView({
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <div>
                 <h3 className="text-base font-bold text-white">
-                  {editingProduct ? 'Update Product Details' : 'Add New Product (Specification 1)'}
+                  {editingProduct ? 'Update product' : 'Add new product'}
                 </h3>
                 <p className="text-xs text-slate-400">
                   {editingProduct
-                    ? `Editing Product #${editingProduct.product_id}`
-                    : 'Inserts new row into products table and records initial stock'}
+                    ? 'Update listing details, pricing, and inventory settings.'
+                    : 'Create a new catalog item with price, stock, and imagery.'}
                 </p>
               </div>
               <button
@@ -618,19 +617,6 @@ export default function ProductManagementView({
                 />
               </div>
 
-              {/* SQL Code Preview */}
-              <div className="p-3 bg-slate-900/90 rounded-2xl border border-slate-800 space-y-1">
-                <div className="flex items-center gap-1.5 text-indigo-400 font-mono text-[10px] font-bold">
-                  <Code2 className="w-3 h-3" />
-                  <span>PREVIEW OF SQL QUERY TO EXECUTE:</span>
-                </div>
-                <pre className="text-[11px] font-mono text-slate-300 overflow-x-auto p-1.5">
-                  {editingProduct
-                    ? `UPDATE products SET name = $1, description = $2, price = $3, category_id = $4, sku = $5, low_stock_threshold = $6 WHERE product_id = ${editingProduct.product_id} RETURNING *;`
-                    : `INSERT INTO products (name, description, price, stock_quantity, category_id, sku, low_stock_threshold, image_url) VALUES ('${formName || '...'}', ..., ${formPrice || '0'}, ${formStock || '0'}, ${formCategoryId}, '${formSku || '...'}', ${formThreshold || '5'}, ...) RETURNING *;`}
-                </pre>
-              </div>
-
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
                 <button
                   type="button"
@@ -645,10 +631,10 @@ export default function ProductManagementView({
                   className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-lg shadow-indigo-600/25"
                 >
                   {isSubmitting
-                    ? 'Executing Query...'
+                    ? 'Saving…'
                     : editingProduct
-                    ? 'Save Changes'
-                    : 'Create Product'}
+                    ? 'Save changes'
+                    : 'Create product'}
                 </button>
               </div>
             </form>
@@ -662,9 +648,9 @@ export default function ProductManagementView({
           <div className="w-full max-w-lg bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-5">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <div>
-                <h3 className="text-base font-bold text-white">Manage Product Categories</h3>
+                <h3 className="text-base font-bold text-white">Manage categories</h3>
                 <p className="text-xs text-slate-400">
-                  Relational table: <code className="text-indigo-400 font-mono">categories</code> (1:M with products)
+                  Organize products into categories for the storefront.
                 </p>
               </div>
               <button
