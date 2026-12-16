@@ -1,4 +1,6 @@
+import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { loadProfileForUser } from '@/lib/profiles';
 
 export type UserProfile = {
   id: string;
@@ -16,26 +18,19 @@ export async function getSessionUser() {
 }
 
 export async function getUserProfile(): Promise<UserProfile | null> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) return null;
+  return loadProfileForUser(user);
+}
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id, email, full_name, role')
-    .eq('id', user.id)
-    .maybeSingle();
-
-  if (profile) {
-    return profile as UserProfile;
+export async function requireAdmin(): Promise<UserProfile> {
+  const user = await getSessionUser();
+  if (!user) {
+    redirect('/login?redirect=/admin');
   }
-
-  return {
-    id: user.id,
-    email: user.email ?? '',
-    full_name: (user.user_metadata?.full_name as string) ?? null,
-    role: 'customer',
-  };
+  const profile = await loadProfileForUser(user);
+  if (profile.role !== 'admin') {
+    redirect('/');
+  }
+  return profile;
 }

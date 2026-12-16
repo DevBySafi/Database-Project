@@ -1,15 +1,5 @@
 import { createServerClient } from '@supabase/ssr';
-import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
-
-function createServiceClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  return createSupabaseClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -49,19 +39,7 @@ export async function updateSession(request: NextRequest) {
       loginUrl.searchParams.set('redirect', pathname);
       return NextResponse.redirect(loginUrl);
     }
-
-    const profileReader = createServiceClient() ?? supabase;
-    const { data: profile } = await profileReader
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    if (!profile || profile.role !== 'admin') {
-      const home = request.nextUrl.clone();
-      home.pathname = '/';
-      return NextResponse.redirect(home);
-    }
+    // Admin role is enforced in app/admin/layout.tsx (Node + DATABASE_URL fallback).
   }
 
   if (pathname === '/orders' || pathname.startsWith('/checkout')) {
