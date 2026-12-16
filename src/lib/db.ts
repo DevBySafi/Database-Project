@@ -243,6 +243,7 @@ export async function initializeDatabase(db?: PGlite) {
     CREATE TABLE IF NOT EXISTS orders (
       order_id SERIAL PRIMARY KEY,
       user_id INTEGER REFERENCES users(user_id) ON DELETE SET NULL,
+      auth_user_id UUID,
       total_amount NUMERIC(10, 2) NOT NULL CHECK (total_amount >= 0),
       order_status VARCHAR(30) NOT NULL DEFAULT 'Pending' CHECK (order_status IN ('Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled')),
       order_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -278,6 +279,8 @@ export async function initializeDatabase(db?: PGlite) {
     CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
     CREATE INDEX IF NOT EXISTS idx_inventory_product ON inventory_transactions(product_id);
   `);
+
+  await target.exec(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS auth_user_id UUID;`);
 
   // Check if we need to seed initial data
   const categoryCheck = await target.query('SELECT COUNT(*) as count FROM categories;');
@@ -346,6 +349,7 @@ async function initializeDatabaseSupabase(pool: Pool) {
     CREATE TABLE IF NOT EXISTS orders (
       order_id SERIAL PRIMARY KEY,
       user_id INTEGER REFERENCES users(user_id) ON DELETE SET NULL,
+      auth_user_id UUID,
       total_amount NUMERIC(10, 2) NOT NULL CHECK (total_amount >= 0),
       order_status VARCHAR(30) NOT NULL DEFAULT 'Pending' CHECK (order_status IN ('Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled')),
       order_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -372,6 +376,8 @@ async function initializeDatabaseSupabase(pool: Pool) {
       transaction_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
   `);
+
+  await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS auth_user_id UUID;`);
 
   const categoryCheck = await pool.query('SELECT COUNT(*) as count FROM categories;');
   const catCount = parseInt(categoryCheck.rows[0].count, 10);
@@ -412,7 +418,7 @@ const SEED_SQL_QUERIES = `
   ('Chronos Ultra Smartwatch', 'Rugged titanium fitness smartwatch with heart rate tracking, GPS mapping, and waterproof casing.', 149.50, 3, 1, 'ELEC-WT-002', 5, 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&q=80'),
   ('Vortex RGB Mechanical Keyboard', 'Custom tactile mechanical gaming keyboard with hot-swappable switches and aircraft-grade aluminum frame.', 89.99, 0, 1, 'ELEC-KB-003', 4, 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=800&q=80'),
   ('Heritage Vintage Leather Bomber', 'Handcrafted genuine top-grain cowhide leather jacket with quilted thermal lining and antique brass zippers.', 139.00, 12, 2, 'APPL-JK-101', 3, 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=800&q=80'),
-  ('Organic Fleece Minimalist Hoodie', 'Ultra-soft 100% organic cotton heavy-knit pullover hoodie in muted charcoal grey.', 59.99, 2, 2, 'APPL-HD-102', 6, 'https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=800&q=80'),
+  ('Organic Fleece Minimalist Hoodie', 'Ultra-soft 100% organic cotton heavy-knit pullover hoodie in muted charcoal grey.', 59.99, 2, 2, 'APPL-HD-102', 6, 'https://images.unsplash.com/photo-1578587018452-892b6f79c198?w=800&q=80'),
   ('Velocity Air Cushion Running Shoes', 'High-rebound responsive foam athletic shoes engineered for marathon durability and breathability.', 119.99, 24, 3, 'FOOT-RS-201', 8, 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&q=80'),
   ('Savile Row Suede Oxford Loafers', 'Classic Italian Goodyear-welted suede leather dress shoes with cushioned leather insoles.', 129.50, 1, 3, 'FOOT-LF-202', 4, 'https://images.unsplash.com/photo-1533867617858-e7b97e060509?w=800&q=80'),
   ('Barista Touch Dual Boiler Espresso', 'Commercial-grade 15-bar Italian pump espresso machine with integrated conical burr grinder.', 299.00, 8, 4, 'HOME-EM-301', 2, 'https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?w=800&q=80'),

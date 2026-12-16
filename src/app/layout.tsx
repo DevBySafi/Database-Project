@@ -13,9 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'StockFlow - E-Commerce Inventory & Stock Management System | DBMS Lab',
-  description:
-    'Advance Database Management System Lab V14 Project by Muhammad Safiullah (F2023266820), UMT Lahore. Instructor: Sir Abdullah Fiaz.',
+  title: 'StockFlow — Modern E-Commerce',
+  description: 'Shop curated essentials with real-time inventory and secure checkout.',
 };
 
 export default function RootLayout({
@@ -26,11 +25,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full dark antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
-        {children}
-      </body>
+      <body className="min-h-full font-sans">{children}</body>
     </html>
   );
 }

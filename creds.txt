@@ -1,0 +1,2 @@
+admin@stockflow.demo / DemoAdmin123!
+customer@stockflow.demo / DemoCustomer123!

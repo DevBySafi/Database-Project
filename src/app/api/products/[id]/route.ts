@@ -188,7 +188,7 @@ export async function DELETE(
 
     return NextResponse.json({
       success: true,
-      message: `Product #${productId} deleted successfully after verifying zero order dependencies.`,
+      message: `Product #${productId} was deleted successfully.`,
       data: deletedProduct,
     });
   } catch (error: unknown) {

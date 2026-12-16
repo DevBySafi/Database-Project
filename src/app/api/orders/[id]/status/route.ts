@@ -90,8 +90,8 @@ export async function PATCH(
 
     return NextResponse.json({
       success: true,
-      message: `Order #${orderId} status updated from '${updatedOrder.previousStatus}' to '${updatedOrder.newStatus}'${
-        updatedOrder.inventoryRestored ? ' (Stock quantities restored and logged to Inventory Transactions)' : ''
+      message: `Order #${orderId} updated to ${updatedOrder.newStatus}.${
+        updatedOrder.inventoryRestored ? ' Inventory has been restored.' : ''
       }`,
       data: updatedOrder,
     });
