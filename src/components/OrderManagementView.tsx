@@ -460,9 +460,6 @@ export default function OrderManagementView({
 
                   {statusTarget === 'Processing' && (
                     <div>
-                      <label className="block text-xs font-medium text-slate-400 mb-1">
-                        Message to customer (included in email when Postmark is connected)
-                      </label>
                       <textarea
                         rows={3}
                         value={statusNote}
