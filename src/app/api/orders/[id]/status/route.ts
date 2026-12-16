@@ -69,6 +69,18 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       const prevStatus = currRes.rows[0].order_status;
       const customer = currRes.rows[0];
 
+      if (prevStatus === status) {
+        throw new Error(`Order #${orderId} is already ${status}.`);
+      }
+
+      if (prevStatus === 'Cancelled') {
+        throw new Error('Cancelled orders cannot be changed. Create a new order if needed.');
+      }
+
+      if (prevStatus === 'Delivered' && status === 'Cancelled') {
+        throw new Error('Delivered orders cannot be cancelled.');
+      }
+
       if (prevStatus !== 'Cancelled' && status === 'Cancelled') {
         const itemsRes = await db.query<{
           product_id: number;
