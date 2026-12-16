@@ -34,3 +34,11 @@ export async function requireAdmin(): Promise<UserProfile> {
   }
   return profile;
 }
+
+export async function requireCustomerSession(redirectPath: string) {
+  const user = await getSessionUser();
+  if (!user) {
+    redirect(`/login?redirect=${encodeURIComponent(redirectPath)}`);
+  }
+  return user;
+}

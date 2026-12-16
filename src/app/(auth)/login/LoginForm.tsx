@@ -2,14 +2,10 @@
 
 import React, { FormEvent, useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 
-const DEMO_ADMIN = { email: 'admin@stockflow.demo', password: 'DemoAdmin123!' };
-const DEMO_CUSTOMER = { email: 'customer@stockflow.demo', password: 'DemoCustomer123!' };
-
 export default function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const redirect = searchParams.get('redirect') || '/';
   const [email, setEmail] = useState('');
@@ -17,23 +13,22 @@ export default function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const signIn = async (creds: { email: string; password: string }) => {
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
     setLoading(true);
     setError(null);
     const supabase = createClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword(creds);
-    setLoading(false);
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
     if (signInError) {
       setError(signInError.message);
+      setLoading(false);
       return;
     }
-    router.push(redirect);
-    router.refresh();
-  };
-
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    signIn({ email, password });
+    const target = redirect.startsWith('/') ? redirect : '/';
+    window.location.href = target;
   };
 
   return (
@@ -74,30 +69,6 @@ export default function LoginForm() {
           {loading ? 'Signing in…' : 'Sign In'}
         </button>
       </form>
-
-      <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => signIn(DEMO_ADMIN)}
-          className="rounded-lg border border-slate-200 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-        >
-          Demo Admin Login
-        </button>
-        <button
-          type="button"
-          onClick={() => signIn(DEMO_CUSTOMER)}
-          className="rounded-lg border border-slate-200 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-        >
-          Demo Customer Login
-        </button>
-      </div>
-      <p className="mt-3 text-[11px] text-slate-500 leading-relaxed">
-        Demo accounts are not pre-created. In Supabase go to <strong>Authentication → Users → Add user</strong>, use the
-        emails above with password <strong>DemoAdmin123!</strong> / <strong>DemoCustomer123!</strong>, enable{' '}
-        <strong>Auto confirm</strong>, then run <code className="text-slate-700">supabase/migrations/001_profiles.sql</code>{' '}
-        and promote admin. Or add <code className="text-slate-700">SUPABASE_SERVICE_ROLE_KEY</code> to{' '}
-        <code className="text-slate-700">.env</code> and run <code className="text-slate-700">npm run seed:auth</code>.
-      </p>
 
       <p className="mt-6 text-center text-sm text-slate-600">
         New here?{' '}

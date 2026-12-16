@@ -31,6 +31,10 @@ export default function OrderManagementView({
   const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
   const [loadingItems, setLoadingItems] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [statusTarget, setStatusTarget] = useState<string | null>(null);
+  const [statusNote, setStatusNote] = useState('');
+  const [courierName, setCourierName] = useState('');
+  const [trackingId, setTrackingId] = useState('');
   const [statusMessage, setStatusMessage] = useState<{
     type: 'success' | 'error';
     text: string;
@@ -57,6 +61,9 @@ export default function OrderManagementView({
       const data = await res.json();
       if (data.success) {
         setOrderItems(data.data.items);
+        setSelectedOrder((prev) =>
+          prev && data.data.order ? { ...prev, ...data.data.order } : prev
+        );
       }
     } catch {
       // ignore
@@ -65,8 +72,24 @@ export default function OrderManagementView({
     }
   };
 
-  const handleUpdateStatus = async (newStatus: string) => {
-    if (!selectedOrder) return;
+  const beginStatusChange = (newStatus: string) => {
+    if (!selectedOrder || selectedOrder.order_status === newStatus) return;
+    setStatusTarget(newStatus);
+    setStatusNote('');
+    setCourierName(selectedOrder.courier_name || '');
+    setTrackingId(selectedOrder.tracking_id || '');
+    setStatusMessage(null);
+  };
+
+  const cancelStatusChange = () => {
+    setStatusTarget(null);
+    setStatusNote('');
+    setCourierName('');
+    setTrackingId('');
+  };
+
+  const submitStatusChange = async () => {
+    if (!selectedOrder || !statusTarget) return;
     setUpdatingStatus(true);
     setStatusMessage(null);
 
@@ -74,19 +97,34 @@ export default function OrderManagementView({
       const res = await fetch(`/api/orders/${selectedOrder.order_id}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus }),
+        body: JSON.stringify({
+          status: statusTarget,
+          status_note: statusNote,
+          courier_name: courierName,
+          tracking_id: trackingId,
+        }),
       });
 
       const data = await res.json();
 
       if (!data.success) {
         setStatusMessage({ type: 'error', text: data.error || 'Failed to update order status' });
-        setUpdatingStatus(false);
         return;
       }
 
       setStatusMessage({ type: 'success', text: data.message });
-      setSelectedOrder((prev) => (prev ? { ...prev, order_status: newStatus as any } : null));
+      setSelectedOrder((prev) =>
+        prev
+          ? {
+              ...prev,
+              order_status: statusTarget as Order['order_status'],
+              status_note: statusNote || prev.status_note,
+              courier_name: statusTarget === 'Shipped' ? courierName : prev.courier_name,
+              tracking_id: statusTarget === 'Shipped' ? trackingId : prev.tracking_id,
+            }
+          : null
+      );
+      cancelStatusChange();
       onRefresh();
     } catch {
       setStatusMessage({ type: 'error', text: 'Network error updating order status' });
@@ -391,8 +429,9 @@ export default function OrderManagementView({
                   return (
                     <button
                       key={st}
+                      type="button"
                       disabled={isCurrent || updatingStatus}
-                      onClick={() => handleUpdateStatus(st)}
+                      onClick={() => beginStatusChange(st)}
                       className={`py-2 px-2.5 rounded-xl text-xs font-semibold transition border ${
                         isCurrent
                           ? 'bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/20 font-bold'
@@ -407,9 +446,96 @@ export default function OrderManagementView({
                 })}
               </div>
 
+              {selectedOrder.tracking_id && selectedOrder.order_status === 'Shipped' && (
+                <p className="text-xs text-slate-300">
+                  Shipment: {selectedOrder.courier_name} · Tracking {selectedOrder.tracking_id}
+                </p>
+              )}
+
+              {statusTarget && (
+                <div className="mt-3 p-4 rounded-xl border border-slate-700 bg-slate-950 space-y-3">
+                  <p className="text-sm font-semibold text-white">
+                    Confirm status → {statusTarget}
+                  </p>
+
+                  {statusTarget === 'Processing' && (
+                    <div>
+                      <label className="block text-xs font-medium text-slate-400 mb-1">
+                        Message to customer (included in email when Postmark is connected)
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={statusNote}
+                        onChange={(e) => setStatusNote(e.target.value)}
+                        placeholder="e.g. Your order is being prepared and will ship within 24 hours."
+                        className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                      />
+                    </div>
+                  )}
+
+                  {statusTarget === 'Shipped' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-400 mb-1">
+                          Courier / carrier
+                        </label>
+                        <input
+                          value={courierName}
+                          onChange={(e) => setCourierName(e.target.value)}
+                          placeholder="e.g. FedEx, DHL, TCS"
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-400 mb-1">
+                          Tracking ID
+                        </label>
+                        <input
+                          value={trackingId}
+                          onChange={(e) => setTrackingId(e.target.value)}
+                          placeholder="Tracking number"
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {statusTarget !== 'Processing' && statusTarget !== 'Shipped' && (
+                    <div>
+                      <label className="block text-xs font-medium text-slate-400 mb-1">
+                        Note for customer (optional)
+                      </label>
+                      <input
+                        value={statusNote}
+                        onChange={(e) => setStatusNote(e.target.value)}
+                        className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={cancelStatusChange}
+                      className="px-4 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-slate-800"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updatingStatus}
+                      onClick={submitStatusChange}
+                      className="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-60"
+                    >
+                      {updatingStatus ? 'Updating…' : 'Update & notify customer'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                Marking an order as <span className="text-rose-300 font-medium">Cancelled</span>{' '}
-                returns items to inventory automatically.
+                Cancelling an order restores inventory. Customers receive email updates when outbound
+                mail is enabled for this store.
               </p>
             </div>
           </div>

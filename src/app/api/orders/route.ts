@@ -49,6 +49,9 @@ export async function GET(request: NextRequest) {
         o.customer_name,
         o.customer_email,
         o.shipping_address,
+        o.status_note,
+        o.courier_name,
+        o.tracking_id,
         COUNT(oi.item_id) AS total_items,
         COALESCE(SUM(oi.quantity), 0) AS total_units
       FROM orders o

@@ -26,23 +26,13 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   const pathname = request.nextUrl.pathname;
 
+  // Refresh session cookies only. Auth for /orders, /checkout, and admin role live in route layouts.
   if (pathname.startsWith('/admin')) {
-    if (!user) {
-      const loginUrl = request.nextUrl.clone();
-      loginUrl.pathname = '/login';
-      loginUrl.searchParams.set('redirect', pathname);
-      return NextResponse.redirect(loginUrl);
-    }
-    // Admin role is enforced in app/admin/layout.tsx (Node + DATABASE_URL fallback).
-  }
-
-  if (pathname === '/orders' || pathname.startsWith('/checkout')) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = '/login';

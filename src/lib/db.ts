@@ -250,6 +250,9 @@ export async function initializeDatabase(db?: PGlite) {
       customer_name VARCHAR(100) NOT NULL,
       customer_email VARCHAR(100) NOT NULL,
       shipping_address TEXT NOT NULL,
+      status_note TEXT,
+      courier_name VARCHAR(120),
+      tracking_id VARCHAR(120),
       updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -280,7 +283,12 @@ export async function initializeDatabase(db?: PGlite) {
     CREATE INDEX IF NOT EXISTS idx_inventory_product ON inventory_transactions(product_id);
   `);
 
-  await target.exec(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS auth_user_id UUID;`);
+  await target.exec(`
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS auth_user_id UUID;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS status_note TEXT;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS courier_name VARCHAR(120);
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS tracking_id VARCHAR(120);
+  `);
 
   // Check if we need to seed initial data
   const categoryCheck = await target.query('SELECT COUNT(*) as count FROM categories;');
@@ -356,6 +364,9 @@ async function initializeDatabaseSupabase(pool: Pool) {
       customer_name VARCHAR(100) NOT NULL,
       customer_email VARCHAR(100) NOT NULL,
       shipping_address TEXT NOT NULL,
+      status_note TEXT,
+      courier_name VARCHAR(120),
+      tracking_id VARCHAR(120),
       updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -377,7 +388,12 @@ async function initializeDatabaseSupabase(pool: Pool) {
     );
   `);
 
-  await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS auth_user_id UUID;`);
+  await pool.query(`
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS auth_user_id UUID;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS status_note TEXT;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS courier_name VARCHAR(120);
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS tracking_id VARCHAR(120);
+  `);
 
   const categoryCheck = await pool.query('SELECT COUNT(*) as count FROM categories;');
   const catCount = parseInt(categoryCheck.rows[0].count, 10);
