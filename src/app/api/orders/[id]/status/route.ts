@@ -93,12 +93,12 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
       const updateRes = await db.query(
         `UPDATE orders
-         SET order_status = $1,
+         SET order_status = $1::varchar(30),
              status_note = $2,
-             courier_name = CASE WHEN $1 = 'Shipped' THEN $3 ELSE courier_name END,
-             tracking_id = CASE WHEN $1 = 'Shipped' THEN $4 ELSE tracking_id END,
+             courier_name = CASE WHEN $5::boolean THEN $3 ELSE courier_name END,
+             tracking_id = CASE WHEN $5::boolean THEN $4 ELSE tracking_id END,
              updated_at = CURRENT_TIMESTAMP
-         WHERE order_id = $5
+         WHERE order_id = $6
          RETURNING order_id, customer_name, customer_email, total_amount, order_status,
                    status_note, courier_name, tracking_id, updated_at;`,
         [
@@ -106,6 +106,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
           note || null,
           courier || null,
           tracking || null,
+          status === 'Shipped',
           orderId,
         ]
       );
