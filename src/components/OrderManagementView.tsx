@@ -74,6 +74,8 @@ export default function OrderManagementView({
 
   const beginStatusChange = (newStatus: string) => {
     if (!selectedOrder || selectedOrder.order_status === newStatus) return;
+    if (selectedOrder.order_status === 'Cancelled') return;
+    if (selectedOrder.order_status === 'Delivered' && newStatus === 'Cancelled') return;
     setStatusTarget(newStatus);
     setStatusNote('');
     setCourierName(selectedOrder.courier_name || '');
@@ -424,27 +426,48 @@ export default function OrderManagementView({
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                {statuses.map((st) => {
-                  const isCurrent = selectedOrder.order_status === st;
-                  return (
-                    <button
-                      key={st}
-                      type="button"
-                      disabled={isCurrent || updatingStatus}
-                      onClick={() => beginStatusChange(st)}
-                      className={`py-2 px-2.5 rounded-xl text-xs font-semibold transition border ${
-                        isCurrent
-                          ? 'bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/20 font-bold'
-                          : st === 'Cancelled'
-                          ? 'bg-slate-950 text-rose-400 border-rose-900/40 hover:bg-rose-950/60'
-                          : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
-                      }`}
-                    >
-                      {st}
-                    </button>
-                  );
-                })}
+                {statuses
+                  .filter(
+                    (st) =>
+                      !(selectedOrder.order_status === 'Delivered' && st === 'Cancelled')
+                  )
+                  .map((st) => {
+                    const isCurrent = selectedOrder.order_status === st;
+                    const isCancelledOrder = selectedOrder.order_status === 'Cancelled';
+                    const isDisabled =
+                      isCurrent || updatingStatus || (isCancelledOrder && !isCurrent);
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        disabled={isDisabled}
+                        onClick={() => beginStatusChange(st)}
+                        className={`py-2 px-2.5 rounded-xl text-xs font-semibold transition border ${
+                          isCurrent
+                            ? 'bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/20 font-bold'
+                            : isDisabled
+                            ? 'bg-slate-950/60 text-slate-600 border-slate-800/60 cursor-not-allowed opacity-60'
+                            : st === 'Cancelled'
+                            ? 'bg-slate-950 text-rose-400 border-rose-900/40 hover:bg-rose-950/60'
+                            : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
+                        }`}
+                      >
+                        {st}
+                      </button>
+                    );
+                  })}
               </div>
+
+              {selectedOrder.order_status === 'Cancelled' && (
+                <p className="text-xs text-slate-400">
+                  This order is cancelled. Status cannot be changed.
+                </p>
+              )}
+              {selectedOrder.order_status === 'Delivered' && (
+                <p className="text-xs text-slate-400">
+                  Delivered orders are final — cancellation is not available.
+                </p>
+              )}
 
               {selectedOrder.tracking_id && selectedOrder.order_status === 'Shipped' && (
                 <p className="text-xs text-slate-300">
